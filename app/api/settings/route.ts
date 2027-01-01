@@ -6,6 +6,7 @@ import {
   parseSettings,
   redactSettingsSecrets,
   readSettingsFile,
+  toPublicCluster,
 } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -27,7 +28,7 @@ export async function GET() {
       {
         path: getSettingsFilePath(),
         content: redactSettingsSecrets(content),
-        clusters: settings.clusters,
+        clusters: settings.clusters.map(toPublicCluster),
         costs: settings.costs,
         sharedNamespaces: settings.sharedNamespaces,
         oidc: oidcPublic,

@@ -8,9 +8,21 @@ spendemon
 
 {{- define "spendemon.settings" -}}
 clusters:
-{{- range .Values.settings.clusters }}
+{{- range $index, $cluster := .Values.settings.clusters }}
   - name: {{ .name | quote }}
     prometheusUrl: {{ .prometheusUrl | quote }}
+{{- with .auth }}
+    auth:
+      type: {{ .type | quote }}
+{{- if eq .type "basic" }}
+      username: ${PROMETHEUS_{{ $index }}_USERNAME}
+      password: ${PROMETHEUS_{{ $index }}_PASSWORD}
+{{- else if eq .type "bearer" }}
+      token: ${PROMETHEUS_{{ $index }}_TOKEN}
+{{- else }}
+{{- fail (printf "settings.clusters[%d].auth.type must be \"basic\" or \"bearer\"" $index) }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 costs:

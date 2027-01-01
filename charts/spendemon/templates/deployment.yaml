@@ -46,6 +46,30 @@ spec:
           env:
             - name: SETTINGS_FILE_PATH
               value: {{ "/config/settings.yaml" | quote }}
+          {{- range $index, $cluster := .Values.settings.clusters }}
+          {{- with .auth }}
+          {{- $secretRef := .secretRef | default dict }}
+          {{- $secretName := required (printf "settings.clusters[%d].auth.secretRef.name is required when auth is set" $index) $secretRef.name }}
+          {{- if eq .type "basic" }}
+            - name: PROMETHEUS_{{ $index }}_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ $secretRef.usernameKey | default "username" }}
+            - name: PROMETHEUS_{{ $index }}_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ $secretRef.passwordKey | default "password" }}
+          {{- else }}
+            - name: PROMETHEUS_{{ $index }}_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ $secretRef.tokenKey | default "token" }}
+          {{- end }}
+          {{- end }}
+          {{- end }}
           {{- if .Values.auth.credentials.enabled }}
             - name: AUTH_MODE
               value: credentials

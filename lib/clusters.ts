@@ -1,9 +1,7 @@
-export type Cluster = {
-  name: string
-  prometheusUrl: string
-}
+import { parseClustersFromSettings, readSettingsFile, type ClusterSettings } from '@/lib/settings'
 
-import { parseClustersFromSettings, readSettingsFile } from '@/lib/settings'
+/** Includes resolved credentials. Use toPublicCluster before returning it to a client. */
+export type Cluster = ClusterSettings
 
 export async function getClusters(): Promise<Cluster[]> {
   const content = await readSettingsFile()

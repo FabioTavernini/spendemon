@@ -1,8 +1,21 @@
 import yaml from 'js-yaml'
 
+export type PrometheusAuth =
+  | { type: 'basic'; username: string; password: string }
+  | { type: 'bearer'; token: string }
+
 export type ClusterSettings = {
   name: string
   prometheusUrl: string
+  /** Resolved credentials. Never send these to a client; see toPublicCluster. */
+  auth?: PrometheusAuth
+}
+
+export type PublicCluster = Pick<ClusterSettings, 'name' | 'prometheusUrl'>
+
+/** Pick the cluster fields that are safe to return from an API route. */
+export function toPublicCluster({ name, prometheusUrl }: ClusterSettings): PublicCluster {
+  return { name, prometheusUrl }
 }
 
 export type CostSettings = {
@@ -100,6 +113,94 @@ function validatePrometheusUrl(url: string, entryNumber: number): void {
       `Cluster entry ${entryNumber}: "prometheusUrl" must use http or https (got "${parsed.protocol}").`,
     )
   }
+
+  if (parsed.username || parsed.password) {
+    throw new Error(
+      `Cluster entry ${entryNumber}: "prometheusUrl" must not contain credentials. Use "auth" instead.`,
+    )
+  }
+}
+
+const ENV_REFERENCE = /^\$\{[A-Z0-9_]+\}$/i
+
+function requireAuthString(
+  auth: Record<string, unknown>,
+  key: string,
+  entryNumber: number,
+): string {
+  const value = auth[key]
+
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`Cluster entry ${entryNumber}: "auth.${key}" is required.`)
+  }
+
+  return value.trim()
+}
+
+function resolveAuthValue(value: string, key: string, entryNumber: number): string {
+  // Secrets created from files or with `echo` often end in a newline.
+  const resolved = resolveEnvReferences(value).replace(/\r?\n$/, '')
+
+  if (!resolved) {
+    throw new Error(`Cluster entry ${entryNumber}: "auth.${key}" must not be empty.`)
+  }
+
+  return resolved
+}
+
+function resolveAuthSecret(
+  auth: Record<string, unknown>,
+  key: string,
+  entryNumber: number,
+): string {
+  const value = requireAuthString(auth, key, entryNumber)
+
+  if (!ENV_REFERENCE.test(value)) {
+    throw new Error(
+      `Cluster entry ${entryNumber}: "auth.${key}" must be an environment variable reference such as \${PROMETHEUS_SECRET}.`,
+    )
+  }
+
+  return resolveAuthValue(value, key, entryNumber)
+}
+
+function parsePrometheusAuth(value: unknown, entryNumber: number): PrometheusAuth | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`Cluster entry ${entryNumber}: "auth" must be an object.`)
+  }
+
+  const auth = value as Record<string, unknown>
+
+  if (auth.type === 'basic') {
+    const username = resolveAuthValue(
+      requireAuthString(auth, 'username', entryNumber),
+      'username',
+      entryNumber,
+    )
+
+    if (username.includes(':')) {
+      throw new Error(`Cluster entry ${entryNumber}: "auth.username" must not contain ":".`)
+    }
+
+    return { type: 'basic', username, password: resolveAuthSecret(auth, 'password', entryNumber) }
+  }
+
+  if (auth.type === 'bearer') {
+    const token = resolveAuthSecret(auth, 'token', entryNumber)
+
+    // An invalid header value would make fetch fail with an error that quotes the token.
+    if (!/^[\x21-\x7e]+$/.test(token)) {
+      throw new Error(`Cluster entry ${entryNumber}: "auth.token" contains invalid characters.`)
+    }
+
+    return { type: 'bearer', token }
+  }
+
+  throw new Error(`Cluster entry ${entryNumber}: "auth.type" must be "basic" or "bearer".`)
 }
 
 function getIndentation(line: string): number {
@@ -165,7 +266,9 @@ export function parseClustersFromSettings(content: string): ClusterSettings[] {
 
     validatePrometheusUrl(resolved.prometheusUrl, i + 1)
 
-    return resolved
+    const auth = parsePrometheusAuth(cluster.auth, i + 1)
+
+    return auth ? { ...resolved, auth } : resolved
   })
 }
 
@@ -347,8 +450,14 @@ export function upsertSharedNamespacesInSettings(
 }
 
 export function redactSettingsSecrets(content: string): string {
-  return content.replace(
-    /^(\s*clientSecret\s*:\s*)(?!\$\{)(?!['"]{2}\s*$)(?!$)\S.*$/gm,
-    "$1'***'",
-  )
+  return content
+    .replace(
+      /^(\s*(?:-\s+)?(?:clientSecret|password|token)\s*:\s*)(?!\$\{)(?!['"]{2}\s*$)(?!$)\S.*$/gm,
+      "$1'***'",
+    )
+    .replace(
+      /([{,]\s*(?:clientSecret|password|token)\s*:\s*)(?!['"]?\$\{)(?!['"]{2})[^\s,}][^,}\n]*/g,
+      "$1'***'",
+    )
+    .replace(/(https?:\/\/)[^\s/@'"]+@/gi, '$1***@')
 }

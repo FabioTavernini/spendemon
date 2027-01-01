@@ -116,7 +116,8 @@ costs:
 ### Settings fields
 
 - `clusters[].name`: Display name used throughout the UI
-- `clusters[].prometheusUrl`: Base URL for that cluster's Prometheus instance
+- `clusters[].prometheusUrl`: Base URL for that cluster's Prometheus instance, including any path prefix
+- `clusters[].auth`: Optional basic or bearer credentials for that Prometheus instance, see [Settings](./docs/docs/Configure/Settings.md#prometheus-authentication)
 - `costs.cpuCore`: Price applied to requested CPU cores
 - `costs.memoryGb`: Price applied to requested memory in GB
 - `costs.storageGb`: Price applied to requested ephemeral storage in GB

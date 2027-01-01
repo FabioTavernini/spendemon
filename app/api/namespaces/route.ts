@@ -2,16 +2,11 @@
 import { NextResponse } from 'next/server'
 
 import { requireApiRole } from '@/lib/authorization'
-import { getClusters } from '@/lib/clusters'
+import { getClusters, type Cluster } from '@/lib/clusters'
 import { queryPrometheusVector } from '@/lib/prometheus'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-
-type Cluster = {
-  name: string
-  prometheusUrl: string
-}
 
 type PrometheusNamespaceResult = {
   metric: {
@@ -55,7 +50,7 @@ export async function GET(req: Request) {
     const responses = await Promise.all(
       selectedClusters.map(async (cluster) => {
         const { results } = await queryPrometheusVector<PrometheusNamespaceResult>(
-          cluster.prometheusUrl,
+          cluster,
           query,
           { logPrefix: 'namespaces' }
         )
