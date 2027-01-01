@@ -54,7 +54,7 @@ cp settings-example.yaml settings.yaml
 2. Point `clusters[].prometheusUrl` at a Prometheus instance reachable from the container.
 3. Start the container and mount `settings.yaml`.
 4. Open `http://localhost:3000`.
-5. Use `/settings` if you want to adjust pricing or inspect the raw YAML in the UI.
+5. Open `/settings` to check the active configuration. The page is read-only, so edit your local `settings.yaml` to change pricing or clusters.
 
 ## Credentials note
 
