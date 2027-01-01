@@ -90,7 +90,7 @@ The block below is fetched live from the repository, so it always reflects the l
 
 The chart exposes these major value groups:
 
-- `image`: repository, tag, pull policy, and optional image pull secret
+- `image`: repository, tag (defaults to the version matching the chart), pull policy, and optional image pull secret
 - `service`: service type and port
 - `ingress`: optional Kubernetes `Ingress`
 - `gateway`: optional Gateway API `HTTPRoute`

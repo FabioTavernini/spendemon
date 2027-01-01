@@ -46,6 +46,13 @@ jobs:
           fi
           echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
 
+          # Move "latest" only for stable release tags, not manual or pre-release builds.
+          PUSH_LATEST=false
+          if [[ "${GITHUB_REF}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            PUSH_LATEST=true
+          fi
+          echo "push_latest=${PUSH_LATEST}" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -75,3 +82,4 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ steps.vars.outputs.repo }}:${{ steps.version.outputs.image_tag }}
+            ${{ steps.version.outputs.push_latest == 'true' && format('ghcr.io/{0}:latest', steps.vars.outputs.repo) || '' }}
