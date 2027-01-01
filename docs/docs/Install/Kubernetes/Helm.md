@@ -57,6 +57,8 @@ available versions with `helm search repo spendemon --versions`.
 
 ## Upgrade
 
+Coming from 1.x? Read [Upgrading from 1.x to 2.0.0](#upgrading-from-1x-to-200) first, because Helm deletes the old settings volume.
+
 Pull the latest chart metadata, then re-run the same command:
 
 ```sh
@@ -195,7 +197,26 @@ The chart renders `settings.yaml` into a ConfigMap and mounts it read-only at
 - the `/settings` page in Spendemon is a read-only viewer
 - no PersistentVolumeClaim is created
 
-Upgrading from a chart version that used a PVC: the `persistence.*` and
-`seedSettings.*` values are removed, and the old `<release>-settings` PVC is
-no longer managed. Move any edits made through the old settings UI into your
-values, then delete the PVC once you no longer need it.
+### Upgrading from 1.x to 2.0.0
+
+:::warning Back up your settings first
+
+Chart 1.x stored `settings.yaml` on a PersistentVolumeClaim named
+`spendemon-settings`. Chart 2.0.0 no longer includes that PVC, so **Helm deletes
+it during the upgrade**. Depending on your storage class, edits made through the
+old settings UI can be lost permanently.
+
+:::
+
+1. Before upgrading, save the current settings. Add `-n <namespace>` if needed:
+
+   ```sh
+   kubectl exec deploy/spendemon -c spendemon -- \
+     sh -c 'cat "$SETTINGS_FILE_PATH"' > settings-backup.yaml
+   ```
+
+   The file can contain secrets, so do not commit it.
+
+2. Copy any edits from the backup into `settings.*` in your Helm values.
+3. Remove `persistence.*` and `seedSettings.*` from your values. They are no longer used.
+4. Run `helm upgrade`.
