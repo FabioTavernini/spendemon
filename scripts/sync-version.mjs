@@ -44,6 +44,10 @@ const edits = [
     [[/--version [\d.]+/g, `--version ${version}`]],
   ],
   [
+    'docs/docs/Install/Docker.md',
+    [[/(spendemon):\d+\.\d+\.\d+/g, `$1:${version}`]],
+  ],
+  [
     'deploy/spendemon.yaml',
     [[/(spendemon):[\d.]+/g, `$1:${version}`]],
   ],

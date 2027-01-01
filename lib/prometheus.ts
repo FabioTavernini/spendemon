@@ -206,6 +206,17 @@ export type PrometheusQueryOptions = {
 }
 
 /**
+ * Escape a value for use inside a double-quoted PromQL string, so untrusted
+ * input cannot close the string and alter the query.
+ */
+export function escapePromQLString(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+}
+
+/**
  * Run an instant (vector) query against `/api/v1/query`. Results are cached and
  * coalesced by request URL. Never throws — failures resolve to
  * `{ success: false, results: [] }`.

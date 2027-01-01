@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server'
 import { requireApiRole } from '@/lib/authorization'
 import { getClusters } from '@/lib/clusters'
 import {
+  escapePromQLString,
   queryPrometheusRange,
   type PrometheusRangeResult,
 } from '@/lib/prometheus'
@@ -70,17 +71,19 @@ export async function GET(req: Request) {
   const start = now - 24 * 60 * 60
   const step = '5m'
 
+  const selector = `namespace="${escapePromQLString(namespace)}",pod="${escapePromQLString(pod)}"`
+
   const cpuQueries = [
-    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!="",container!="POD",namespace="${namespace}",pod="${pod}"}[5m]))`,
-    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{image!="",namespace="${namespace}",pod="${pod}"}[5m]))`,
-    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace="${namespace}",pod="${pod}"}[5m]))`,
+    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!="",container!="POD",${selector}}[5m]))`,
+    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{image!="",${selector}}[5m]))`,
+    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{${selector}}[5m]))`,
   ]
 
   const memoryQueries = [
-    `sum by (namespace, pod) (container_memory_working_set_bytes{container!="",container!="POD",namespace="${namespace}",pod="${pod}"})`,
-    `sum by (namespace, pod) (container_memory_working_set_bytes{image!="",namespace="${namespace}",pod="${pod}"})`,
-    `sum by (namespace, pod) (container_memory_working_set_bytes{namespace="${namespace}",pod="${pod}"})`,
-    `sum by (namespace, pod) (container_memory_usage_bytes{namespace="${namespace}",pod="${pod}"})`,
+    `sum by (namespace, pod) (container_memory_working_set_bytes{container!="",container!="POD",${selector}})`,
+    `sum by (namespace, pod) (container_memory_working_set_bytes{image!="",${selector}})`,
+    `sum by (namespace, pod) (container_memory_working_set_bytes{${selector}})`,
+    `sum by (namespace, pod) (container_memory_usage_bytes{${selector}})`,
   ]
 
   const [cpuResults, memResults] = await Promise.all([
