@@ -94,7 +94,7 @@ Open `http://localhost:3000`.
 
 Spendemon reads configuration from `settings.yaml` in the project root.
 
-You can override that path with `SETTINGS_FILE_PATH`. The Kubernetes manifests in this repo use that to store settings on a persistent volume at `/data/settings.yaml`.
+You can override that path with `SETTINGS_FILE_PATH`. The Helm chart and Kubernetes manifest in this repo use that to read settings from a read-only ConfigMap mounted at `/config/settings.yaml`.
 
 If the file does not exist yet, the app creates it automatically with starter values the first time settings are read.
 
@@ -121,10 +121,7 @@ costs:
 - `costs.memoryGb`: Price applied to requested memory in GB
 - `costs.storageGb`: Price applied to requested ephemeral storage in GB
 
-You can edit these values either:
-
-- In the UI at `/settings`
-- Directly in `settings.yaml`
+Edit these values directly in `settings.yaml`, or in your Helm values when you install with Helm. The `/settings` page is a read-only viewer.
 
 Replica count is deployment-level config. When you install with Helm, use `ha.enabled` in chart values instead of `settings.yaml`.
 
@@ -161,7 +158,7 @@ If a cluster cannot be queried, the app logs the error and continues rendering w
 - `/api/namespaces`: Returns discovered namespaces, optionally filtered
 - `/api/pods`: Returns discovered pods, optionally filtered
 - `/api/pod-history`: Returns 24-hour resource history for a pod at 5-minute intervals
-- `/api/settings`: Reads and updates `settings.yaml`
+- `/api/settings`: Returns the current settings with secrets redacted (read-only, and admin-only when auth is enabled)
 
 ## Environment Notes
 

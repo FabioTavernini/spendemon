@@ -8,7 +8,7 @@ import RemoteCodeBlock from '@site/src/components/RemoteCodeBlock';
 # Helm
 
 Helm is the recommended way to run Spendemon on Kubernetes. It keeps routing,
-persistence, and runtime settings in one release, which makes upgrades and
+authentication, and runtime settings in one release, which makes upgrades and
 environment-specific overrides much easier to manage.
 
 The chart lives in:

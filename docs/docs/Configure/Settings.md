@@ -183,7 +183,7 @@ When OIDC is enabled, these values must resolve successfully at runtime.
 Spendemon currently uses two roles:
 
 - `viewer`: can access the main app and read-only API endpoints
-- `admin`: can also access `/settings` and update configuration through `/api/settings`
+- `admin`: can also view the configuration at `/settings` and through `/api/settings` (both read-only)
 
 Admins also inherit viewer access.
 
