@@ -211,17 +211,17 @@ helm repo add spendemon https://fabiotavernini.github.io/spendemon
 helm repo update
 helm install spendemon spendemon/spendemon \
   --namespace spendemon --create-namespace \
-  --version 2.0.0
+  --version 2.1.0
 ```
 
 To customise values, pull the default values file first and edit it:
 
 ```sh
-helm show values spendemon/spendemon --version 2.0.0 > values.yaml
+helm show values spendemon/spendemon --version 2.1.0 > values.yaml
 # edit values.yaml, then:
 helm install spendemon spendemon/spendemon \
   --namespace spendemon --create-namespace \
-  --version 2.0.0 \
+  --version 2.1.0 \
   -f values.yaml
 ```
 
@@ -231,7 +231,7 @@ To upgrade an existing installation:
 helm repo update
 helm upgrade spendemon spendemon/spendemon \
   --namespace spendemon \
-  --version 2.0.0 \
+  --version 2.1.0 \
   -f values.yaml
 ```
 
@@ -240,7 +240,7 @@ Prefer OCI? The same chart is available without `helm repo add`:
 ```sh
 helm upgrade --install spendemon oci://ghcr.io/fabiotavernini/charts/spendemon \
   --namespace spendemon --create-namespace \
-  --version 2.0.0 \
+  --version 2.1.0 \
   -f values.yaml
 ```
 

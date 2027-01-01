@@ -52,7 +52,7 @@ helm upgrade --install spendemon spendemon/spendemon \
   --values ./values.yaml
 ```
 
-Pin a specific chart version with `--version`, e.g. `--version 2.0.0`. List
+Pin a specific chart version with `--version`, e.g. `--version 2.1.0`. List
 available versions with `helm search repo spendemon --versions`.
 
 ## Upgrade
