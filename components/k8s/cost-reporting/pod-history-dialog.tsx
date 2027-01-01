@@ -62,9 +62,6 @@ function PodHistoryChart({ pod }: { pod: PodCostRow }) {
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    setLoading(true)
-    setError(null)
-
     const params = new URLSearchParams({
       cluster: pod.clusterName,
       namespace: pod.namespaceName,
@@ -245,7 +242,13 @@ export function PodHistoryDialog({
             <X className="h-4 w-4" />
           </Button>
         </div>
-        {open && <PodHistoryChart pod={pod} />}
+        {open && (
+          // The key resets the chart's loading and error state for a different pod.
+          <PodHistoryChart
+            key={`${pod.clusterName}/${pod.namespaceName}/${pod.pod}`}
+            pod={pod}
+          />
+        )}
       </Modal>
     </>
   )

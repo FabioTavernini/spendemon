@@ -1,5 +1,12 @@
-import { access, readFile, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 export * from "@/lib/settings-config";
@@ -129,11 +136,43 @@ function tryWriteFileSync(content: string): void {
   }
 }
 
+// Create the file under a temporary name and rename it into place, so concurrent
+// requests never read a file that is still being written.
+function temporarySettingsPath(): string {
+  return `${SETTINGS_FILE}.${randomUUID()}.tmp`;
+}
+
+async function tryCreateFile(content: string): Promise<void> {
+  const temporaryPath = temporarySettingsPath();
+
+  try {
+    await writeFile(temporaryPath, content, "utf8");
+    await rename(temporaryPath, SETTINGS_FILE);
+  } catch {
+    await rm(temporaryPath, { force: true }).catch(() => {});
+  }
+}
+
+function tryCreateFileSync(content: string): void {
+  const temporaryPath = temporarySettingsPath();
+
+  try {
+    writeFileSync(temporaryPath, content, "utf8");
+    renameSync(temporaryPath, SETTINGS_FILE);
+  } catch {
+    try {
+      rmSync(temporaryPath, { force: true });
+    } catch {
+      // Read-only filesystem: there is nothing to clean up.
+    }
+  }
+}
+
 export async function ensureSettingsFile(): Promise<void> {
   try {
     await access(SETTINGS_FILE);
   } catch {
-    await tryWriteFile(await readDefaultSettings());
+    await tryCreateFile(await readDefaultSettings());
   }
 }
 
@@ -151,7 +190,7 @@ export async function readSettingsFile(): Promise<string> {
 
 export function ensureSettingsFileSync(): void {
   if (!existsSync(SETTINGS_FILE)) {
-    tryWriteFileSync(readDefaultSettingsSync());
+    tryCreateFileSync(readDefaultSettingsSync());
   }
 }
 
