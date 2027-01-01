@@ -16,7 +16,7 @@ docker run -p 3000:3000 ghcr.io/fabiotavernini/spendemon:latest
 
 Then open `http://localhost:3000`.
 
-`latest` points to the newest release. For anything beyond a quick test, pin a specific version so upgrades are deliberate, for example `ghcr.io/fabiotavernini/spendemon:1.1.2`. Docker reuses a `latest` image it has already downloaded, so run `docker pull ghcr.io/fabiotavernini/spendemon:latest` to update it.
+`latest` points to the newest release. For anything beyond a quick test, pin a specific version so upgrades are deliberate, for example `ghcr.io/fabiotavernini/spendemon:2.0.0`. Docker reuses a `latest` image it has already downloaded, so run `docker pull ghcr.io/fabiotavernini/spendemon:latest` to update it.
 
 The image already contains a starter `settings.yaml`, so the container will boot immediately. In practice, you will usually want to provide your own config.
 
