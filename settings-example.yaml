@@ -1,6 +1,11 @@
 clusters:
   - name: cluster-1
     prometheusUrl: http://localhost:9090
+    # Optional: credentials for this Prometheus. Secrets must be ${ENV} references.
+    # auth:
+    #   type: basic # or "bearer", with "token"
+    #   username: ${PROMETHEUS_USERNAME}
+    #   password: ${PROMETHEUS_PASSWORD}
 
 # Optional: customize the sidebar with your company name and logo
 # branding:

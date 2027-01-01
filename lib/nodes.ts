@@ -258,27 +258,27 @@ async function listClusterNodes(cluster: Cluster): Promise<NodeItem[]> {
     allocatableOutcome,
   ] = await Promise.all([
     queryPrometheusVector<NodeInfoResult>(
-      cluster.prometheusUrl,
+      cluster,
       NODE_INFO_QUERY,
       { logPrefix: 'nodes' }
     ),
     queryPrometheusVector<NodeReadyResult>(
-      cluster.prometheusUrl,
+      cluster,
       NODE_READY_QUERY,
       { logPrefix: 'nodes' }
     ),
     queryPrometheusVector<NodeRoleResult>(
-      cluster.prometheusUrl,
+      cluster,
       NODE_ROLE_QUERY,
       { logPrefix: 'nodes' }
     ),
     queryPrometheusVector<NodeResourceResult>(
-      cluster.prometheusUrl,
+      cluster,
       NODE_CAPACITY_QUERY,
       { logPrefix: 'nodes' }
     ),
     queryPrometheusVector<NodeResourceResult>(
-      cluster.prometheusUrl,
+      cluster,
       NODE_ALLOCATABLE_QUERY,
       { logPrefix: 'nodes' }
     ),

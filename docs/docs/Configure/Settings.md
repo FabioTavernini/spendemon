@@ -48,13 +48,16 @@ Deployment replica behavior is not part of the runtime file. If you use Helm, ke
 Use `clusters` to define the Prometheus-backed environments Spendemon should query.
 
 - `name`: cluster label shown throughout the UI
-- `prometheusUrl`: base URL for that cluster's Prometheus server
+- `prometheusUrl`: base URL for that cluster's Prometheus server, including any path prefix such as `/prometheus`
+- `auth`: optional credentials, see [Prometheus authentication](#prometheus-authentication)
 
 Rules and notes:
 
 - at least one cluster is required
 - every cluster must include both `name` and `prometheusUrl`
 - `prometheusUrl` must use `http` or `https` — other schemes (e.g. `file://`, `ftp://`) are rejected at startup
+- `prometheusUrl` must not contain credentials such as `https://user:pass@host` — use `auth` instead
+- any path in `prometheusUrl` is kept: `https://host/prometheus` is queried at `https://host/prometheus/api/v1/query`. Do not include UI paths such as `/graph`
 - the URL must be reachable from where Spendemon is running
 
 Example:
@@ -66,6 +69,36 @@ clusters:
   - name: staging
     prometheusUrl: https://prometheus-staging.example.com:9090
 ```
+
+### Prometheus authentication
+
+Add `auth` to a cluster when its Prometheus endpoint requires a login. Each cluster can use different credentials.
+
+```yaml
+clusters:
+  - name: production
+    prometheusUrl: https://prometheus-prod.example.com
+    auth:
+      type: basic
+      username: ${PROM_PROD_USERNAME}
+      password: ${PROM_PROD_PASSWORD}
+  - name: staging
+    prometheusUrl: https://metrics.example.com/prometheus
+    auth:
+      type: bearer
+      token: ${PROM_STAGING_TOKEN}
+```
+
+- `type`: `basic` or `bearer`
+- `username`: required for `basic`, as plain text or a `${VAR}` reference
+- `password`: required for `basic`
+- `token`: required for `bearer`
+
+`password` and `token` must be `${VAR}` references to environment variables, so secrets are never stored in `settings.yaml`. Spendemon reports an error if a variable is missing or empty.
+
+Credentials are not returned by the API or shown in the UI. Use `https` URLs, because credentials sent over `http` are not encrypted.
+
+When you install with Helm, the chart sets these variables from a Kubernetes Secret. See [Prometheus credentials](../Install/Kubernetes/Helm#prometheus-credentials).
 
 ## costs
 

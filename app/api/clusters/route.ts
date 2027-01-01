@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { requireApiRole } from '@/lib/authorization'
 import { getClusters } from '@/lib/clusters'
+import { toPublicCluster } from '@/lib/settings-config'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,7 +20,7 @@ export async function GET() {
     return NextResponse.json(
       {
         totalClusters: clusters.length,
-        clusters,
+        clusters: clusters.map(toPublicCluster),
       },
       { status: 200 }
     )

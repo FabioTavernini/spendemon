@@ -188,6 +188,33 @@ kubectl create secret generic oidc-secret \
   --from-literal=nextauthSecret='replace-with-a-long-random-string'
 ```
 
+### Prometheus credentials
+
+If a Prometheus endpoint requires a login, store its credentials in a Kubernetes secret:
+
+```sh
+kubectl create secret generic prometheus-prod \
+  --from-literal=username='spendemon' \
+  --from-literal=password='replace-me'
+```
+
+Then reference the secret from that cluster:
+
+```yaml
+settings:
+  clusters:
+    - name: production
+      prometheusUrl: https://prometheus-prod.example.com
+      auth:
+        type: basic
+        secretRef:
+          name: prometheus-prod
+```
+
+For a bearer token, set `type: bearer` and store the token under the key `token`. To use other key names, set `usernameKey`, `passwordKey` or `tokenKey` under `secretRef`.
+
+The secret must be in the same namespace as Spendemon. Pods read it at startup, so run `kubectl rollout restart deployment/spendemon` after changing it.
+
 ## Important configuration behavior
 
 The chart renders `settings.yaml` into a ConfigMap and mounts it read-only at

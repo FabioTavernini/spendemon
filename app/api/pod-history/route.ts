@@ -11,6 +11,7 @@ import {
   escapePromQLString,
   queryPrometheusRange,
   type PrometheusRangeResult,
+  type PrometheusTarget,
 } from '@/lib/prometheus'
 
 export const runtime = 'nodejs'
@@ -25,7 +26,7 @@ export type PodHistoryPoint = {
 }
 
 async function queryFirstRangeMetric(
-  prometheusUrl: string,
+  target: PrometheusTarget,
   queries: string[],
   start: number,
   end: number,
@@ -33,7 +34,7 @@ async function queryFirstRangeMetric(
 ): Promise<PrometheusRangeResult[]> {
   for (const query of queries) {
     const { results } = await queryPrometheusRange(
-      prometheusUrl,
+      target,
       query,
       start,
       end,
@@ -87,8 +88,8 @@ export async function GET(req: Request) {
   ]
 
   const [cpuResults, memResults] = await Promise.all([
-    queryFirstRangeMetric(cluster.prometheusUrl, cpuQueries, start, now, step),
-    queryFirstRangeMetric(cluster.prometheusUrl, memoryQueries, start, now, step),
+    queryFirstRangeMetric(cluster, cpuQueries, start, now, step),
+    queryFirstRangeMetric(cluster, memoryQueries, start, now, step),
   ])
 
   const cpuSeries = cpuResults[0]?.values ?? []

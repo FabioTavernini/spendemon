@@ -1,5 +1,8 @@
-import { getClusters } from "@/lib/clusters";
-import { queryPrometheusVector as queryVector } from "@/lib/prometheus";
+import { getClusters, type Cluster } from "@/lib/clusters";
+import {
+  queryPrometheusVector as queryVector,
+  type PrometheusTarget,
+} from "@/lib/prometheus";
 import {
   parseCostsFromSettings,
   parseSharedNamespacesFromSettings,
@@ -162,10 +165,10 @@ type MetricValue = {
 };
 
 async function queryPrometheusVector(
-  prometheusUrl: string,
+  target: PrometheusTarget,
   query: string,
 ): Promise<QueryResult[]> {
-  const { results } = await queryVector<QueryResult>(prometheusUrl, query, {
+  const { results } = await queryVector<QueryResult>(target, query, {
     logPrefix: "cost-reporting",
   });
   return results;
@@ -223,14 +226,14 @@ function upsertPodState(
 }
 
 async function queryFirstAvailableMetric(
-  prometheusUrl: string,
+  target: PrometheusTarget,
   queries: string[],
   window: RangeWindow | null,
   transformer?: (value: number) => number,
 ): Promise<MetricValue[]> {
   for (const query of queries) {
     const results = await queryPrometheusVector(
-      prometheusUrl,
+      target,
       withRange(query, window),
     );
 
@@ -243,10 +246,10 @@ async function queryFirstAvailableMetric(
 }
 
 async function queryStorageMetrics(
-  prometheusUrl: string,
+  target: PrometheusTarget,
   window: RangeWindow | null,
 ): Promise<MetricValue[]> {
-  return queryFirstAvailableMetric(prometheusUrl, [
+  return queryFirstAvailableMetric(target, [
     'sum by (namespace, pod) (kube_pod_container_resource_requests{resource="ephemeral_storage",unit="byte"})',
     'sum by (namespace, pod) (kube_pod_container_resource_requests{resource="ephemeral-storage",unit="byte"})',
     "sum by (namespace, pod) (kube_pod_ephemeral_storage_request_bytes)",
@@ -290,10 +293,7 @@ function applyUsageFallback(
 }
 
 async function buildClusterPodStates(
-  cluster: {
-    name: string;
-    prometheusUrl: string;
-  },
+  cluster: Cluster,
   window: RangeWindow | null,
 ) {
   const podStatusQuery = withRangeMax("kube_pod_status_phase == 1", window);
@@ -343,17 +343,17 @@ async function buildClusterPodStates(
     storageResults,
   ] =
     await Promise.all([
-      queryPrometheusVector(cluster.prometheusUrl, podStatusQuery),
-      queryPrometheusVector(cluster.prometheusUrl, cpuQuery),
-      queryPrometheusVector(cluster.prometheusUrl, memoryQuery),
-      queryFirstAvailableMetric(cluster.prometheusUrl, cpuUsageQueries, window),
+      queryPrometheusVector(cluster, podStatusQuery),
+      queryPrometheusVector(cluster, cpuQuery),
+      queryPrometheusVector(cluster, memoryQuery),
+      queryFirstAvailableMetric(cluster, cpuUsageQueries, window),
       queryFirstAvailableMetric(
-        cluster.prometheusUrl,
+        cluster,
         memoryUsageQueries,
         window,
         (value) => value / BYTES_PER_GB,
       ),
-      queryStorageMetrics(cluster.prometheusUrl, window),
+      queryStorageMetrics(cluster, window),
     ]);
 
   const podMap = new Map<string, ClusterPodState>();
@@ -491,12 +491,12 @@ export type NamespaceAverage = {
 };
 
 async function queryFirstAvailableNamespaceMetric(
-  prometheusUrl: string,
+  target: PrometheusTarget,
   queries: string[],
   transformer?: (value: number) => number,
 ): Promise<Map<string, number>> {
   for (const query of queries) {
-    const results = await queryPrometheusVector(prometheusUrl, query);
+    const results = await queryPrometheusVector(target, query);
     if (results.length === 0) continue;
 
     const map = new Map<string, number>();
@@ -513,7 +513,7 @@ async function queryFirstAvailableNamespaceMetric(
 }
 
 async function buildClusterNamespaceAverages(
-  cluster: { name: string; prometheusUrl: string },
+  cluster: Cluster,
   rates: CostSettings,
   window: RangeWindow,
 ): Promise<Map<string, NamespaceAverage>> {
@@ -530,9 +530,9 @@ async function buildClusterNamespaceAverages(
   ].map((expr) => withRange(expr, window));
 
   const [cpuMap, memMap] = await Promise.all([
-    queryFirstAvailableNamespaceMetric(cluster.prometheusUrl, cpuQueries),
+    queryFirstAvailableNamespaceMetric(cluster, cpuQueries),
     queryFirstAvailableNamespaceMetric(
-      cluster.prometheusUrl,
+      cluster,
       memoryQueries,
       (v) => v / BYTES_PER_GB,
     ),

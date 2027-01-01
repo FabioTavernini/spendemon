@@ -119,6 +119,14 @@ settings:
     - name: cluster-1
       # -- Base URL of the Prometheus instance for this cluster. Prefer HTTPS endpoints.
       prometheusUrl: https://prometheus.example.com:9090
+      # Optional Prometheus credentials, read from an existing Secret.
+      # auth:
+      #   type: basic # or "bearer"
+      #   secretRef:
+      #     name: prometheus-credentials
+      #     usernameKey: username # basic only
+      #     passwordKey: password # basic only
+      #     tokenKey: token # bearer only
   # Cost rates used for spend calculations. - use any period, but keep it consistent across CPU/RAM/storage
   costs:
     # -- Cost per CPU core.

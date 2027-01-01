@@ -7,6 +7,7 @@ import {
   parseSettings,
   parseSharedNamespacesFromSettings,
   redactSettingsSecrets,
+  toPublicCluster,
   upsertCostsInSettings,
   upsertSharedNamespacesInSettings,
 } from '../settings-config'
@@ -505,5 +506,94 @@ describe('redactSettingsSecrets', () => {
   it('keeps env placeholders and empty values', () => {
     const content = "  clientSecret: ${OIDC_CLIENT_SECRET}\n  clientSecret: ''\n  clientSecret: \"\""
     expect(redactSettingsSecrets(content)).toBe(content)
+  })
+
+  it('masks literal Prometheus credentials in block and inline YAML', () => {
+    const content = [
+      '    auth:',
+      '      username: spendemon',
+      '      password: abc123',
+      '      token: abc123',
+      '  - token: abc123',
+      '    auth: {type: basic, password: abc123, username: me}',
+      '    auth: {token: "abc123"}',
+      '    prometheusUrl: https://me:abc123@host/path',
+    ].join('\n')
+    const redacted = redactSettingsSecrets(content)
+    expect(redacted).not.toContain('abc123')
+    expect(redacted).toContain('username: spendemon')
+    expect(redacted).toContain('username: me}')
+    expect(redacted).toContain('https://***@host/path')
+  })
+
+  it('keeps Prometheus env placeholders', () => {
+    const content = '  password: ${PROM_PASSWORD}\n  auth: {type: bearer, token: "${PROM_TOKEN}"}'
+    expect(redactSettingsSecrets(content)).toBe(content)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// clusters[].auth
+// ---------------------------------------------------------------------------
+
+describe('cluster auth', () => {
+  const withAuth = (auth: string) => `${MINIMAL}    auth: ${auth}\n`
+
+  it('resolves basic credentials and strips a trailing newline', () => {
+    vi.stubEnv('PROM_USER', 'me')
+    vi.stubEnv('PROM_PASSWORD', 'p:ss wörd\n')
+    const [cluster] = parseClustersFromSettings(
+      withAuth('{type: basic, username: "${PROM_USER}", password: "${PROM_PASSWORD}"}'),
+    )
+    expect(cluster.auth).toEqual({ type: 'basic', username: 'me', password: 'p:ss wörd' })
+  })
+
+  it('resolves a bearer token', () => {
+    vi.stubEnv('PROM_TOKEN', 'abc.def\n')
+    const [cluster] = parseClustersFromSettings(withAuth('{type: bearer, token: "${PROM_TOKEN}"}'))
+    expect(cluster.auth).toEqual({ type: 'bearer', token: 'abc.def' })
+  })
+
+  it('rejects literal secrets without repeating them', () => {
+    for (const auth of [
+      '{type: basic, username: me, password: hunter2}',
+      '{type: bearer, token: hunter2}',
+    ]) {
+      const parse = () => parseClustersFromSettings(withAuth(auth))
+      expect(parse).toThrow('environment variable reference')
+      expect(parse).not.toThrow('hunter2')
+    }
+  })
+
+  it('rejects an invalid token without repeating it', () => {
+    vi.stubEnv('PROM_TOKEN', 'hunter2\nsecond-line')
+    const parse = () => parseClustersFromSettings(withAuth('{type: bearer, token: "${PROM_TOKEN}"}'))
+    expect(parse).toThrow('invalid characters')
+    expect(parse).not.toThrow('hunter2')
+  })
+
+  it('rejects missing, empty and unknown settings', () => {
+    vi.stubEnv('EMPTY', '')
+    expect(() => parseClustersFromSettings(withAuth('{type: digest}'))).toThrow('"basic" or "bearer"')
+    expect(() => parseClustersFromSettings(withAuth('{type: bearer}'))).toThrow('"auth.token" is required')
+    expect(() => parseClustersFromSettings(withAuth('yes-please'))).toThrow('must be an object')
+    expect(() => parseClustersFromSettings(withAuth('{type: bearer, token: "${EMPTY}"}'))).toThrow('must not be empty')
+    expect(() => parseClustersFromSettings(withAuth('{type: bearer, token: "${PROM_UNSET}"}'))).toThrow('PROM_UNSET')
+  })
+
+  it('rejects credentials in prometheusUrl without repeating them', () => {
+    const parse = () =>
+      parseClustersFromSettings('clusters:\n  - name: a\n    prometheusUrl: https://me:hunter2@host\n')
+    expect(parse).toThrow('must not contain credentials')
+    expect(parse).not.toThrow('hunter2')
+  })
+
+  it('drops credentials from public clusters', () => {
+    const cluster = {
+      name: 'a',
+      prometheusUrl: 'https://host',
+      auth: { type: 'bearer', token: 'hunter2' } as const,
+    }
+    expect(toPublicCluster(cluster)).toEqual({ name: 'a', prometheusUrl: 'https://host' })
   })
 })
