@@ -2,6 +2,16 @@ apiVersion: v1
 entries:
   spendemon:
   - apiVersion: v2
+    appVersion: 2.0.0
+    created: "2027-01-01T22:13:05.745970973Z"
+    description: Spendemon Next.js app
+    digest: 876cca5d1e10dd0a8680476978de8f7eda774fcc9fe41e39518da9bc331fafaa
+    name: spendemon
+    type: application
+    urls:
+    - https://github.com/FabioTavernini/spendemon/releases/download/spendemon-2.0.0/spendemon-2.0.0.tgz
+    version: 2.0.0
+  - apiVersion: v2
     appVersion: 1.1.2
     created: "2026-09-15T14:19:15.262362177Z"
     description: Spendemon Next.js app
@@ -21,4 +31,4 @@ entries:
     urls:
     - https://github.com/FabioTavernini/spendemon/releases/download/spendemon-1.1.1/spendemon-1.1.1.tgz
     version: 1.1.1
-generated: "2026-09-15T14:19:15.262371455Z"
+generated: "2027-01-01T22:13:05.745985951Z"
