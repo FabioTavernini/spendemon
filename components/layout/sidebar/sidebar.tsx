@@ -108,7 +108,7 @@ export async function AppSidebar() {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarTrigger className="sticky top-1 z-50 ml-1 bg-black" />
+      <SidebarTrigger className="sticky top-1 z-50 ml-1 bg-background" />
     </>
   )
 }
