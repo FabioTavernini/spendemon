@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4.2.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
